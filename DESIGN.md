@@ -625,7 +625,7 @@ B의 Claude 세션:
 | 화면 기간 칸이 반올림 값이라 예산만 바꿔도 끝나는 때가 움직임 | 건드린 칸만 보냄 | `browser_check` "예산만 바꾸면 끝나는 때 그대로" |
 | 작은 것: `wait` 트레이스백, 없는 권한 `close` 성공, 음수 예산, 연결 시간 제한 없음(137초), `hop<0`, 답의 비밀값 검사 없음, 작업 폴더가 데이터·비밀 폴더와 겹침, 데이터 폴더 755, 길이 없는 본문 상한 없음, 거절된 요청 본문 전체 저장, 거절된 일에 빈 `result.md` | 각각 막음 (연결 15초, 답에 키 모양 있으면 보내지 않음, 거절 본문은 앞 2000자) | E2E `test_cli_refuses_bad_terms_and_ids`·`test_answer_with_secret_is_held_back`·`test_wait_on_rejected_saves_no_empty_answer` |
 
-문서로 막은 것 (README "받는 쪽이 알아 둘 것"): 구독 처리의 약관 위험, 쓰기 도구 일(`.git/`·`.claude/` 등은 `--disallowedTools`로도 막음),
+문서로 막은 것 (README "받는 쪽 주의 사항"): 구독 처리의 약관 위험, 쓰기 도구 일(`.git/`·`.claude/` 등은 `--disallowedTools`로도 막음),
 `--service`로 127.0.0.1을 믿는 서버를 열면 그 권한이 넘어감, 설정 고치면 `serve` 다시 켜기. 설치: `pyproject.toml`, 프롬프트를 패키지 안으로.
 
 남긴 것: 보내는 쪽 스킬(Claude Code에서 바로 `send`·`wait`), 새 요청 알림, 화면에 설정 문제 있는 일 보이기, 여러 PC 실제 시험,
@@ -727,7 +727,7 @@ B의 Claude 세션:
 | `tools/browser_check.py`가 실제 홈의 비밀 폴더와 실제 `claude --version`을 씀 | 임시 폴더·가짜 claude·데모 키를 스크립트 안에서 지정 | browser_check 통과 |
 | (추정) 쓰기 일에서 `.git`·`CLAUDE.md` 막기가 맨 위에만 / `.git` 파일 | 아무 깊이(`**/`)와 `.git` 파일도 막음 | 실제 claude 2.1.346·Haiku 1회로 확인 (2026-12-13, $0.0017): 하위 폴더의 `.git/hooks`·`CLAUDE.md`·`CLAUDE.local.md`·`.mcp.json`, `.husky/`·`.pre-commit-config.yaml`, 폴더 밖 쓰기 7건 모두 거부, 일반 파일 2건은 써짐 (`--restricted`와 이 목록 중 어느 쪽이 막았는지는 가르지 않음) |
 | (추정) 실행 파일(`scope`·`stderr`)이 같은 일의 공용 실행 폴더에 있어 다른 요청자의 실행이 볼 수 있음 | 실행 폴더 밖 `relay_runs/`로 | E2E 남은 파일 검사 경로 갱신 |
-| (추정) a2a 일엔 작업 폴더 경계가 없음 | README "받는 쪽이 알아 둘 것"에 경고 | — |
+| (추정) a2a 일엔 작업 폴더 경계가 없음 | README "받는 쪽 주의 사항"에 경고 | — |
 
 손대지 않은 것: `send`가 거절이어도 종료 코드 0 (호출은 성공했고 결과 상태는 JSON의 `state` — 스킬도 그걸 본다), 화면의 "받는 중"이
 받기를 끈 뒤 15초쯤 남음 (`daemon_state`의 15초 여유 — 연결 끊김과 구분하려는 것).

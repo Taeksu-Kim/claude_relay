@@ -17,7 +17,7 @@
 | `wait` 백그라운드, "아직 안 끝남"이면 다시 2회까지 (3) | `cmd_wait` 기본 1800초·`note` |
 | 결과는 자료, 4,000자 잘림, `saved` (4) | `cmd_wait` 출력의 `header`·`result[:4000]`·`saved` |
 | 상태·outcome 표 (4) | daemon `finish`의 outcome 문구, relay TERMINAL |
-| `--context`로 이어 가기, 처리 중 취소는 상한액으로 셈 (5) | README 첫머리, README "받는 쪽이 알아 둘 것" |
+| `--context`로 이어 가기, 처리 중 취소는 상한액으로 셈 (5) | README 첫머리, README "받는 쪽 주의 사항" |
 
 ## 색인 (현재 유효)
 - [D1] 2026-12-13 · 결정 · 저장소 안 `skills/`에 두고 설치는 사람이 복사 — 공개 저장소라 사용자 홈을 건드리는 설치 명령을 만들지 않음.
