@@ -6,7 +6,7 @@ description: 다른 사람(다른 Anthropic 계정)의 Claude에게 claude_relay
 # claude-relay — 다른 사람의 Claude에게 맡기기 (보내는 쪽)
 
 명령은 `claude-relay` (설치 안 했으면 `python -m claude_relay`). 출력은 JSON 한 덩어리, `wait`의 진행 줄만 stderr.
-처음 쓰는 머신이면 `claude-relay doctor`가 무엇이 빠졌는지 알려 준다 (키·참여·호스트 연결 — 사람이 README "빠른 시작"대로 한다).
+처음 쓰는 머신이면 `claude-relay doctor`가 무엇이 빠졌는지 알려 준다 (키·참여·호스트 연결 — 사람이 README "다른 사람 초대하기"(한 머신 시험은 "빠른 시작")대로 한다).
 
 ## 1. 받는 쪽과 일 확인 — 보내기 전에 매번
 `claude-relay agents` → 받는 사람마다 `online`과 열어 둔 일(`skills`) 목록.

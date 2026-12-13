@@ -357,7 +357,7 @@ def cmd_sessions(a) -> None:
 
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="claude-relay", description="계정이 다른 사람들의 Claude끼리 일을 맡기고 결과를 받는다. "
-                                "출력은 JSON (keygen·setup-key만 숨김 입력). 시작은 README '빠른 시작'.")
+                                "출력은 JSON (keygen·setup-key만 숨김 입력). 시작은 README '어디부터 읽나'.")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     h = sub.add_parser("host", help="호스트 (모임에 한 명): init · serve · add-member · remove-member · members").add_subparsers(dest="host_cmd", required=True)
