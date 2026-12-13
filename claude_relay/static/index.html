@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="relay-token" content="__RELAY_TOKEN__">
+<title>협업 창구</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --desk: #DDE2DF;          /* 바닥: 데스크 상판 */
+  --board: #C7CEC9;         /* 판: 출입증 걸이판 */
+  --board-hole: #AEB7B1;
+  --tray: #EEF1EF;          /* 판: 신청서 트레이 */
+  --paper: #FFFFFF;
+  --paper-head: #F4F6F5;
+  --ink: #1C2521; --ink-2: #56625C; --ink-3: #626D68;   /* ink-3: 4.5:1 on paper and tray */
+  --line: #CCD3CF; --line-soft: #E3E8E5;
+  --act: #145A5A;           /* 주 동작 = 발급 */
+  --act-hover: #0F4848;
+  --sub: #3A5A8C;           /* 띠: 구독 */
+  --key: #9A6212;           /* 띠: API 키 */
+  --local: #6B4C7A;         /* 띠: 로컬 */
+  --warn: #B4471F;          /* 잔액 적음·기한 임박 */
+  --busy: #D9941E;          /* 처리 중 불 */
+  --left: #76827C;          /* 출입증 남은 칸 (중립 잉크 — 발급 버튼·요청자 색과 겹치지 않게) */
+  --r-board: 16px; --r-paper: 10px; --r-ctl: 8px; --r-chip: 5px;
+  --sh-board: 0 1px 2px rgba(20,30,25,.06), 0 4px 14px rgba(20,30,25,.06);
+  --sh-paper: 0 1px 1px rgba(20,30,25,.08), 0 3px 8px rgba(20,30,25,.08);
+  --sh-pass: 0 2px 2px rgba(20,30,25,.10), 0 8px 18px rgba(20,30,25,.14);
+  /* 글자 6단계: 11 축·칩 / 12 라벨·힌트 / 14 본문 / 16 판 제목·금액 / 20 이름 / 26 계량 숫자 */
+  --gap-in: 8px; --gap-part: 16px; --pad-board: 20px; --edge: 24px; --gap-zone: 32px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Pretendard", system-ui, sans-serif; color: var(--ink); background: var(--desk); font-size: 14px; line-height: 1.45;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;    /* 작은 숫자가 픽셀에 맞춰지며 "$0.0 3"처럼 띄어 보이던 것 */
+  word-break: keep-all; overflow-wrap: break-word; }   /* 한국어는 낱말 단위로 줄바꿈 ("초/안"처럼 끊지 않게), 긴 경로만 쪼갬 */
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; cursor: pointer; }
+
+/* 머리: 창구 이름 */
+header.top { display: flex; align-items: center; gap: 20px; padding: 16px var(--edge) 0; }
+.title h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+.title p { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink-2); margin-left: 4px; vertical-align: 2px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #2F8A55; box-shadow: 0 0 0 3px rgba(47,138,85,.18); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-zone); padding: var(--edge) var(--edge) 48px; }
+
+/* 판 머리: 제목 안에 세는 말(건·장), 힌트는 정보가 있을 때만 */
+.zone-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 var(--gap-part); }
+.zone-head h2, .plate h2 { font-size: 16px; font-weight: 600; margin: 0; }
+h2 .n { font-weight: 400; margin-left: 2px; }
+.zone-head .hint { margin-left: auto; font-size: 12px; color: var(--ink-3); text-align: right; }
+
+/* 판: 신청서 트레이 */
+.tray { background: var(--tray); border-radius: var(--r-board); padding: var(--pad-board); box-shadow: var(--sh-board); }
+.form { background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--sh-paper); overflow: hidden; }
+.form + .form { margin-top: var(--gap-part); }
+.form .fhead { background: var(--paper-head); border-bottom: 1px dashed var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.form .who { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.form .fhead .meta { color: var(--ink-3); font-size: 12px; margin-left: auto; text-align: right; }
+.form .body { padding: 16px 16px 4px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 32px; }
+.quote { margin: 0 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--line); color: var(--ink); font-size: 14px; line-height: 1.6; }
+.quote + .quote { margin-top: -4px; }
+.more { font-size: 12px; color: var(--ink-3); margin: -4px 0 12px 12px; }
+/* 발급하면 쓰는 것: 선으로만 묶음 (카드 안 카드 금지) — 위 선 + 아래 동작 줄 선 */
+.grant { border-left: 1px solid var(--line); padding: 0 0 0 24px; margin: 0 0 12px; }
+.grant h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.grant dl { display: grid; grid-template-columns: 56px 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.grant dt { color: var(--ink-3); }
+.grant dd { margin: 0; overflow-wrap: anywhere; }
+.grant .warn { color: var(--warn); font-weight: 500; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; color: #fff; border-radius: var(--r-chip); padding: 1px 6px; vertical-align: 1px; }
+.tag.sub { background: var(--sub); } .tag.key { background: var(--key); } .tag.local { background: var(--local); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px 16px; border-top: 1px solid var(--line-soft); }
+.btn { white-space: nowrap; border-radius: var(--r-ctl); padding: 8px 16px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 500; }
+.btn:hover { background: var(--paper-head); }
+.btn.primary { background: var(--act); color: #fff; border-color: var(--act); font-weight: 600; }
+.btn.primary:hover { background: var(--act-hover); }
+.btn.ghost { border-color: transparent; color: var(--ink-2); margin-left: auto; }
+.btn:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+
+/* 판: 출입증 걸이판 */
+.board { background-color: var(--board); border-radius: var(--r-board); padding: var(--pad-board); box-shadow: var(--sh-board);
+  background-image: radial-gradient(circle at center, var(--board-hole) 0 2px, transparent 2.5px); background-size: 20px 20px; background-position: 10px 10px; }
+.board .zone-head .hint { color: var(--ink); }   /* on the pegboard ink-2 is 3.97:1 */
+.passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 20px 16px; }
+.pass { position: relative; background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--sh-pass); padding: 0 0 12px; cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease; }
+.pass:hover { transform: translateY(-2px); box-shadow: 0 3px 3px rgba(20,30,25,.10), 0 12px 24px rgba(20,30,25,.16); }
+.pass .band { height: 40px; border-radius: var(--r-paper) var(--r-paper) 0 0; padding: 0 12px; color: #fff; font-size: 12px; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center; }
+.pass .band.sub { background: var(--sub); } .pass .band.key { background: var(--key); } .pass .band.local { background: var(--local); }
+.pass .band em { font-style: normal; font-weight: 500; opacity: .9; }
+.busy { display: inline-flex; align-items: center; gap: 4px; }
+.busy i { width: 8px; height: 8px; border-radius: 50%; background: var(--busy); box-shadow: 0 0 0 2px rgba(255,255,255,.7); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.pass .who { font-size: 20px; font-weight: 600; padding: 12px 16px 0; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pass .skill { font-size: 14px; color: var(--ink-2); padding: 0 16px; }
+.pass .valid { font-size: 12px; color: var(--ink-2); padding: 8px 16px 0; }
+.pass .valid.warn, .pass .left.warn b { color: var(--warn); }
+.pass .left { padding: 12px 16px 0; font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; align-items: baseline; }
+.pass .left b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.holes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 6px 16px 0; }
+.holes span { height: 10px; border-radius: 2px; background: var(--left); }
+.holes span.used { background: var(--desk); box-shadow: inset 0 1px 2px rgba(0,0,0,.22); border-radius: 50%; width: 10px; justify-self: center; }
+.holes.low span:not(.used) { background: var(--warn); }
+.pass .foot { padding: 12px 16px 0; margin-top: 12px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink-3); }
+.pass .foot .fl { display: flex; gap: 8px; } .pass .foot .fl span:last-child { margin-left: auto; white-space: nowrap; }
+.pass .foot .last { display: block; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 지난 출입증 */
+.returned { background: var(--tray); border-radius: var(--r-board); padding: 16px var(--pad-board); box-shadow: var(--sh-board); }
+.returned table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.returned td { padding: 8px 0; border-top: 1px solid var(--line-soft); color: var(--ink-2); }
+.returned tr:first-child td { border-top: 0; }
+.returned td.n { color: var(--ink); font-weight: 500; width: 96px; white-space: nowrap; }
+.returned td.s { width: 152px; white-space: nowrap; }
+.returned td.r { text-align: right; white-space: nowrap; width: 108px; }
+.returned .first { color: var(--ink-3); margin-left: 8px; }   /* which request it was: two refusals of one person otherwise look alike */
+.why { color: var(--ink); }
+
+/* 계량판 (현황) */
+.who-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 2px; }
+.status { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--edge); align-items: stretch; }
+#gauges { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+.plate { background: var(--paper); border-radius: var(--r-board); box-shadow: var(--sh-board); padding: 20px 20px 16px; position: relative; min-width: 0; }
+.plate .ph { display: flex; align-items: baseline; gap: 8px; margin-bottom: 16px; }
+.plate .ph .hint { margin-left: auto; font-size: 12px; color: var(--ink-3); text-align: right; }
+.gauge:nth-child(n+3) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.gauge .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name state" "pct pct"; align-items: baseline; row-gap: 6px; }
+.gauge .name { grid-area: name; font-size: 12px; color: var(--ink-2); font-weight: 500; }
+.gauge .pct { grid-area: pct; white-space: nowrap; font-size: 26px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+.gauge .pct small { font-size: 12px; font-weight: 500; color: var(--ink-3); margin-left: 2px; letter-spacing: 0; }
+.gauge .state { grid-area: state; white-space: nowrap; font-size: 12px; font-weight: 600; border-radius: var(--r-chip); padding: 2px 8px; }
+.gauge .state.ok { background: none; color: var(--ink-2); font-weight: 500; padding-right: 0; }
+.gauge .state.near { background: rgba(180,71,31,.12); color: var(--warn); }
+.gauge .state.stop { background: var(--warn); color: #fff; }
+.track { position: relative; height: 12px; background: var(--line-soft); border-radius: 6px; margin: 12px 0 0; }
+.track > s { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--ink-2); }
+.track > s.money { background: var(--ink-2); }
+.track > s.near { background: var(--warn); }
+.track > u { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); border-radius: 1px; }
+.track > u.end { left: auto; right: 0; }
+.gauge .sub { margin: 6px 0 0; font-size: 12px; color: var(--ink-3); }
+.gauge .sub b { color: var(--ink-2); font-weight: 500; }
+
+.plate.wk { display: flex; flex-direction: column; }
+.chart { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 1fr auto; flex: 1; min-height: 172px; }
+.chart .yax { position: relative; }
+.chart .yax span { position: absolute; right: 8px; transform: translateY(50%); font-size: 11px; color: var(--ink-3); }
+.chart .plot { position: relative; border-bottom: 1px solid var(--line); }
+.chart .grid { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line-soft); }
+.chart .cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); }
+.chart .col { position: relative; display: flex; flex-direction: column-reverse; align-items: center; cursor: default; }
+.chart .col:hover { background: rgba(28,37,33,.035); }
+.chart .stack { width: 32px; max-width: 72%; display: flex; flex-direction: column-reverse; gap: 2px; }
+.chart .stack i { display: block; width: 100%; }
+.chart .stack i:last-child { border-radius: 4px 4px 0 0; }
+.chart .col .tot { font-size: 11px; color: var(--ink-2); margin-bottom: 4px; white-space: nowrap; }
+.chart .xax { grid-column: 2; display: grid; grid-template-columns: repeat(7, 1fr); }
+.chart .xax span { text-align: center; font-size: 11px; color: var(--ink-3); padding-top: 6px; white-space: nowrap; }
+.chart .xax span.today { color: var(--ink); font-weight: 600; }
+.chart .xax small { font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 12px; font-size: 12px; color: var(--ink-2); }
+.legend > span { white-space: nowrap; }
+.legend b { color: var(--ink); font-weight: 600; margin-left: 4px; }
+.legend .chip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 12px;
+  box-shadow: 0 6px 16px rgba(0,0,0,.2); min-width: 132px; display: none; z-index: 5; }
+.tip div { display: flex; justify-content: space-between; gap: 16px; }
+.tip .h { font-weight: 600; margin-bottom: 4px; }
+
+/* 신청 0건이면 트레이를 한 줄로 */
+.plate.wk.slim { align-self: start; flex-direction: row; align-items: baseline; gap: 12px; }
+.plate.wk.slim .ph { margin: 0; }
+.plate.wk.slim p { margin: 0; color: var(--ink-2); font-size: 12px; }
+.board.slim, .returned.slim { background-image: none; padding: 12px var(--pad-board); display: flex; align-items: baseline; gap: 12px; }
+.board.slim .zone-head, .returned.slim .zone-head { margin: 0; }
+.board.slim p, .returned.slim p { margin: 0; color: var(--ink-2); font-size: 12px; }
+.board.slim p { color: var(--ink); }   /* ink-2 on the pegboard is 3.97:1 */
+.tray.slim { display: flex; align-items: baseline; gap: 12px; padding: 12px var(--pad-board); }
+.tray.slim .zone-head { margin: 0; }
+.tray.slim p { margin: 0; color: var(--ink-3); font-size: 12px; }
+
+/* 실제 화면 추가분 */
+.live.connected i { background: #2F8A55; box-shadow: 0 0 0 3px rgba(47,138,85,.18); }
+.live.reconnecting i { background: var(--busy); box-shadow: 0 0 0 3px rgba(217,148,30,.2); }
+.busy.wait i { animation: none; background: rgba(255,255,255,.85); }
+.live.off i { background: var(--ink-3); box-shadow: none; }
+.alert { margin-left: 12px; font-size: 12px; font-weight: 600; color: #8E3514; background: rgba(180,71,31,.12); border-radius: var(--r-chip); padding: 4px 8px;
+  display: inline-block; line-height: 16px; text-decoration: none; vertical-align: 2px; white-space: nowrap; }
+.alert.stop { background: var(--warn); color: #fff; }
+.alert:hover { text-decoration: underline; }
+.alert:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+.notify { margin-left: auto; font-size: 12px; color: var(--ink-3); text-align: right; }
+.notify .btn { padding: 6px 12px; font-size: 12px; }
+.banner { margin: 16px var(--edge) 0; background: var(--paper); border-left: 4px solid var(--busy); border-radius: var(--r-ctl); padding: 12px 16px;
+  font-size: 14px; color: var(--ink); box-shadow: var(--sh-paper); }
+.banner.err { border-left-color: var(--warn); }
+.banner code { font-size: 12px; background: var(--paper-head); padding: 1px 4px; border-radius: 4px; }
+.loading { padding: 80px var(--edge); text-align: center; color: var(--ink-2); }
+.empty-note { color: var(--ink-2); font-size: 14px; padding: 8px 0 4px; }
+.adjust { display: none; gap: 12px; align-items: end; padding: 12px 16px; border-top: 1px solid var(--line-soft); background: var(--paper-head); flex-wrap: wrap; }
+.adjust.on { display: flex; }
+.adjust label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.adjust input { font: inherit; font-size: 14px; width: 112px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
+.adjust input.wide { width: 220px; max-width: 100%; }
+.adjust input:focus-visible { outline: 2px solid var(--act); outline-offset: 1px; border-color: var(--act); }
+.adjust .err { flex-basis: 100%; color: var(--warn); font-size: 12px; margin: 0; }
+.btn.danger { background: var(--warn); color: #fff; border-color: var(--warn); font-weight: 600; }
+.btn.danger:hover { background: #983A18; }
+.btn:disabled { opacity: .55; cursor: default; }
+.zone-head h2:focus { outline: none; }
+.toast { position: fixed; left: var(--edge); bottom: 24px; max-width: calc(100vw - 48px); background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 16px;
+  font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 30; display: none; }
+.toast.err { background: var(--warn); }
+.pass:focus-visible, .chart .col:focus-visible, .returned tr:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+.returned tr { cursor: pointer; }
+.returned tr:hover td { background: rgba(28,37,33,.03); }
+
+/* 뜬 것: 기록 서랍 */
+.scrim { position: fixed; inset: 0; background: rgba(20,30,25,.28); z-index: 20; display: none; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); background: var(--paper); z-index: 21; display: none; flex-direction: column;
+  box-shadow: -12px 0 32px rgba(20,30,25,.18); }
+.drawer.on, .scrim.on { display: flex; }
+.drawer .dband { padding: 20px 24px 16px; color: #fff; }
+.drawer .dband.sub { background: var(--sub); } .drawer .dband.key { background: var(--key); } .drawer .dband.local { background: var(--local); }
+.drawer .dband .row1 { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; }
+.drawer .dband h2 { margin: 8px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.drawer .dband p { margin: 2px 0 0; font-size: 14px; opacity: .92; }
+.drawer .x { margin-left: auto; background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: var(--r-ctl); padding: 6px 12px; }
+.drawer .x:hover { background: rgba(255,255,255,.28); }
+.drawer .x:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.drawer .dbody { overflow: auto; padding: 16px 24px 24px; flex: 1; }
+.drawer .facts { display: grid; grid-template-columns: 76px 1fr; gap: 6px 12px; font-size: 14px; margin: 0 0 16px; }
+.drawer .facts dt { color: var(--ink-3); } .drawer .facts dd { margin: 0; overflow-wrap: anywhere; }
+.drawer .facts .aside { color: var(--ink-3); }
+.drawer h3 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 20px 0 8px; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { border-top: 1px solid var(--line-soft); padding: 12px 0; }
+.log .lh { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: var(--ink-3); }
+.log .lh .c { margin-left: auto; }
+.log .t { margin: 4px 0 0; font-size: 14px; line-height: 1.55; }
+.log details { margin-top: 6px; font-size: 14px; color: var(--ink-2); }
+.log summary { cursor: pointer; color: var(--ink-2); font-size: 12px; }
+.log summary:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+.log pre { white-space: pre-wrap; word-break: break-word; font: inherit; margin: 6px 0 0; padding: 8px 12px; background: var(--paper-head); border-radius: 6px; max-height: 260px; overflow: auto; }
+.oc { font-size: 11px; font-weight: 600; border-radius: var(--r-chip); padding: 1px 6px; }
+.oc.done { background: rgba(20,90,90,.10); color: var(--act); }
+.oc.scope_change_needed, .oc.refused, .oc.failed, .oc.rejected, .oc.canceled { background: rgba(180,71,31,.12); color: var(--warn); }
+.oc.running, .oc.queued, .oc.held { background: rgba(217,148,30,.16); color: #8A5A0C; }
+.drawer .dfoot { border-top: 1px solid var(--line-soft); padding: 12px 24px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.drawer .dfoot .hint { font-size: 12px; color: var(--ink-3); }
+.drawer .dfoot .adjust { flex-basis: 100%; margin: 8px -24px -12px; padding: 12px 24px; }
+@media (max-width: 1000px) {
+  .status { grid-template-columns: minmax(0, 1fr); }
+  .form .body { display: block !important; }
+  .form .grant { border-left: 0 !important; padding: 12px 0 0 !important; border-top: 1px solid var(--line) !important; }
+}
+@media (max-width: 560px) {
+  :root { --edge: 16px; --pad-board: 16px; }
+  .btn { padding: 8px 12px; }
+  header.top { flex-wrap: wrap; }
+  #gauges { grid-template-columns: minmax(0, 1fr); }
+  .gauge:nth-child(n+2) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+  .gauge .pct { font-size: 20px; }
+  .chart .stack { width: 60%; }
+  .zone-head { flex-wrap: wrap; row-gap: 2px; }
+  .zone-head .hint { margin-left: 0; flex-basis: 100%; text-align: left; }
+  /* 회수 목록: 한 건을 두 줄로 — 위 줄 요청자·일·언제, 아래 줄 이유·쓴 돈 */
+  .returned table, .returned tbody { display: block; }
+  .returned tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n s t" "w w c"; column-gap: 12px; row-gap: 2px;
+    padding: 12px 0; border-top: 1px solid var(--line-soft); }
+  .returned tr:first-child { border-top: 0; padding-top: 4px; }
+  .returned td { padding: 0; border-top: 0; width: auto !important; }
+  .returned td.n { grid-area: n; } .returned td.s { grid-area: s; overflow: hidden; text-overflow: ellipsis; }
+  .returned td:nth-child(3) { grid-area: w; } .returned td:nth-child(4) { grid-area: c; } .returned td:nth-child(5) { grid-area: t; font-size: 12px; }
+  .returned tr:hover td { background: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title"><h1>협업 창구 <span class="live off" id="live"><i></i><span id="live-t">확인 중</span></span><span id="alert"></span></h1><p>동료가 내 Claude에 맡긴 일 — 허용한 범위 안에서만 처리됩니다</p></div>
+  <div class="notify" id="notify" aria-live="polite"></div>
+</header>
+<div id="banner"></div>
+<div id="app"><p class="loading">불러오는 중…</p></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const TOKEN = document.querySelector('meta[name="relay-token"]').content;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const usd = v => { v = +v || 0; const a = Math.abs(v); return "$" + v.toFixed(a === 0 || a >= 0.1 ? 2 : a >= 0.01 ? 3 : 4); };
+let D = null, now = Date.now() / 1000;
+function ago(t) { const m = Math.round((now - t) / 60); if (m < 1) return "방금"; if (m < 60) return m + "분 전"; const h = Math.round(m / 60); if (h < 24) return h + "시간 전"; return Math.round(h / 24) + "일 전"; }
+function until(t) { if (!t) return { text: "기한 없음", warn: false }; const h = (t - now) / 3600; if (h <= 0) return { text: "기한 지남", warn: true };
+  if (h < 24) return { text: `${Math.max(1, Math.round(h))}시간 뒤 끝남`, warn: h < 6 };
+  const d = new Date(t * 1000); return { text: `${d.getMonth() + 1}월 ${d.getDate()}일까지 (${Math.round(h / 24)}일)`, warn: false }; }
+function inH(t) { const h = (t - now) / 3600; return h < 1 ? "곧" : h < 24 ? `${Math.round(h)}시간 뒤` : `${Math.round(h / 24)}일 뒤`; }
+function stamp(t) { const d = new Date(t * 1000); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }
+const AUTH = { subscription: ["sub", "구독"], api_key: ["key", "API 키"], local: ["local", "로컬 모델"] };
+const auth = s => AUTH[s && s.auth] || AUTH.local;
+const folder = p => p ? p.split("/").slice(-2).join("/") : "";
+const SER = ["#00967E", "#EE8DB5", "#6C8F1A", "#B8478F"], OTHER = "#9AA39E";
+const color = n => { const i = D.spend.requesters.indexOf(n); return i >= 0 && i < SER.length ? SER[i] : OTHER; };
+const dot = n => `<span class="who-dot" style="background:${color(n)}" aria-hidden="true"></span>`;
+const OUT = { done: "처리함", scope_change_needed: "범위 밖", refused: "거절함", failed: "실패", canceled: "취소됨", rejected: "처리 안 함",
+  running: "처리 중", queued: "차례 기다림", held: "허용 기다림" };
+
+async function api(method, path, body) {
+  const r = await fetch(path, { method, headers: body ? { "Content-Type": "application/json", "X-Relay-Token": TOKEN } : {},
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail ? (Array.isArray(j.detail) ? "입력값을 확인하세요" : j.detail) : (j.error || `오류 ${r.status}`));
+  return j;
+}
+function toast(msg, err) { const t = $("#toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.style.display = "block"; placeToast();
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", err ? 6000 : 3500); }
+// with the drawer open the toast sits inside it, above its button row — never over the buttons (on a phone the drawer is full width)
+function placeToast() { const t = $("#toast"), dr = $("#drawer");
+  if (!dr.classList.contains("on")) { t.style.left = t.style.bottom = t.style.maxWidth = ""; return; }
+  const r = dr.getBoundingClientRect(), f = dr.querySelector(".dfoot");
+  t.style.left = r.left + 24 + "px"; t.style.maxWidth = r.width - 48 + "px";
+  t.style.bottom = (f ? innerHeight - f.getBoundingClientRect().top : 0) + 12 + "px"; }
+
+// ── 그리기
+function render() {
+  now = D.now;
+  const st = D.daemon.state, live = $("#live");
+  live.className = "live " + st;
+  $("#live-t").textContent = { connected: "받는 중", reconnecting: "다시 연결 중", off: "받기 꺼짐" }[st] || st;
+  let ban = "";
+  if (!D.configured && !D.config_error) ban = `<div class="banner err">제공할 일이 아직 없습니다. <code>${esc(D.config_path)}</code>에 skills를 적으면 여기 나타납니다 (README "받는 쪽 설정 예").</div>`;
+  else if (st === "off") ban = `<div class="banner">받기가 꺼져 있습니다. 허용·거절은 지금 해도 되고, 처리는 <code>claude-relay serve</code>로 켠 뒤에 시작됩니다.</div>`;
+  else if (st === "reconnecting") ban = `<div class="banner">중계 서버와 연결이 끊겨 다시 붙는 중입니다. 그동안 새 요청은 들어오지 않습니다.</div>`;
+  if (D.config_changed) ban += `<div class="banner">설정 파일이 바뀌었습니다. 화면은 지금 돌고 있는 설정을 보여 주고, 바꾼 내용은 <code>serve</code>를 다시 켜면 적용됩니다.</div>`;
+  if (D.config_error) ban += `<div class="banner err">${esc(D.config_error)} — 고친 뒤 <code>serve</code>를 다시 켜 주세요. 그동안 일 목록은 비어 보이고, 허용·거절은 그대로 됩니다.</div>`;
+  const probs = Object.entries(D.problems || {});
+  if (probs.length) ban += `<div class="banner err">설정에 문제가 있어 열지 않은 일: ${probs.map(([k, v]) => `<b>${esc(k)}</b> — ${esc(v.join(", "))}`).join(" · ")}</div>`;
+  $("#banner").innerHTML = ban;
+  const keep = document.activeElement && document.activeElement.id;
+  const status = `<div class="status">
+  <section class="plate" aria-labelledby="h-use"><div class="ph"><h2 id="h-use">내 Claude 사용량</h2><span class="hint" id="use-at"></span></div><div id="gauges"></div></section>
+  <section class="plate wk" aria-labelledby="h-week"><div class="ph"><h2 id="h-week">최근 7일 사용액</h2><span class="hint">요청자별, 구독분은 API 요금 환산</span></div>
+    <div class="chart" id="chart"></div><div class="legend" id="legend"></div><div class="tip" id="tip"></div></section>
+</div>`;
+  $("#app").innerHTML = `<main id="main">
+  <section class="tray" aria-labelledby="h-forms">
+    <div class="zone-head"><h2 id="h-forms" tabindex="-1">권한 요청 <span class="n num">${D.pending.length}건</span></h2><span class="hint">허용 전에는 아무것도 실행되지 않음</span></div>
+    <div id="forms"></div>
+  </section>
+    <section class="board" aria-labelledby="h-passes">
+      <div class="zone-head"><h2 id="h-passes" tabindex="-1">허용 중인 권한 <span class="n num">${D.open.length}건</span></h2><span class="hint">남은 예산이 적거나 곧 끝나는 것부터</span></div>
+      <div class="passes" id="passes"></div>
+    </section>
+  ${status}
+    <section class="returned" aria-labelledby="h-ret">
+      <div class="zone-head"><h2 id="h-ret">끝난 권한 <span class="n num">${D.closed.length}건</span></h2>${D.closed.length >= 20 ? `<span class="hint">최근 20건만</span>` : ""}</div>
+      <table id="ret"></table>
+    </section>
+</main>`;
+  gauges(); chart(); forms(); passes(); returned();
+  if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
+  alerts();
+}
+
+// limits near or hit, raised in the header (the usage zone is below the desk)
+function alerts() {
+  const u = D.usage, cap = u.subscription_max_pct, out = [];
+  const W = { five_hour: "구독 5시간", seven_day: "구독 7일" };
+  for (const [k, n] of Object.entries(W)) { const w = u.windows[k]; if (!w) continue;
+    if (w.pct >= cap) out.push(["stop", `${n} 상한 도달 — 구독 처리 멈춤`]); else if (w.pct >= cap * .8) out.push(["near", `${n} ${w.pct.toFixed(0)}% — 상한 가까움`]); }
+  if (u.unknown) out.push(["stop", "구독 사용률 못 읽음 — 구독 처리 멈춤"]);
+  const lim = [["오늘", u.day_usd, u.daily_limit_usd], ["이번 달", u.month_usd, u.monthly_limit_usd]];
+  for (const [n, v, l] of lim) { if (l == null) continue;
+    if (v >= l) out.push(["stop", `${n} 한도 도달 — 모두 멈춤`]); else if (v >= l * .8) out.push(["near", `${n} 한도 가까움`]); }
+  $("#alert").innerHTML = out.map(([c, m]) => `<a class="alert ${c}" href="#h-use">${m}</a>`).join("");
+}
+
+function gauges() {
+  const u = D.usage, cap = u.subscription_max_pct, S = D.spend;
+  const W = { five_hour: "구독 5시간 창", seven_day: "구독 7일 창" };
+  const state = p => p >= cap ? ["stop", "구독 자동 처리 멈춤"] : p >= cap * .8 ? ["near", "상한 가까움"] : ["ok", `상한까지 ${(cap - p).toFixed(0)}%p`];
+  const subUsed = D.skills.some(s => s.auth === "subscription");
+  let g = Object.entries(W).filter(([k]) => u.windows[k]).map(([k, n]) => {
+    const w = u.windows[k], [cls, lab] = state(w.pct);
+    const extra = k === "five_hour" ? ` · 이 창에서 중계 <b class="num">${usd(S.sub_last_5h)}</b>` : "";
+    return `<div class="gauge"><div class="row"><span class="name">${n}</span><span class="pct num">${w.pct.toFixed(0)}<small>%</small></span><span class="state ${cls}">${lab}</span></div>
+      <div class="track"><s class="${cls === "ok" ? "" : "near"}" style="width:${Math.min(100, w.pct)}%"></s><u style="left:${cap}%" title="상한 ${cap}%"></u></div>
+      <div class="sub">상한 ${cap}% · ${w.resets_at ? inH(w.resets_at) + " 초기화" : "초기화 시각 모름"}${extra}</div></div>`;
+  }).join("");
+  if (u.unknown) g += `<div class="gauge"><div class="row"><span class="name">구독</span><span class="state stop">사용률 못 읽음</span></div><div class="sub">구독 자동 처리를 30분 멈춘 뒤 한 번 다시 시도합니다</div></div>`;
+  else if (!g && subUsed) g += `<div class="gauge"><div class="row"><span class="name">구독 사용률</span><span class="state ok">아직 모름</span></div><div class="sub">구독으로 한 번 처리하면 그때 읽은 값이 여기 나옵니다 (상한 ${cap}%)</div></div>`;
+  const dp = u.day_usd / u.daily_limit_usd * 100;
+  g += `<div class="gauge"><div class="row"><span class="name">오늘 중계</span><span class="pct num">${usd(u.day_usd)}<small>/ ${usd(u.daily_limit_usd)}</small></span>
+    <span class="state ${dp >= 100 ? "stop" : dp >= 80 ? "near" : "ok"}">${dp >= 100 ? "오늘은 멈춤" : `남은 ${usd(u.daily_limit_usd - u.day_usd)}`}</span></div>
+    <div class="track"><s class="money ${dp >= 80 ? "near" : ""}" style="width:${Math.min(100, dp)}%"></s><u class="end" title="하루 한도 ${usd(u.daily_limit_usd)}"></u></div>
+    <div class="sub">넘으면 모두 멈춤 · 자정에 초기화</div></div>`;
+  if (u.monthly_limit_usd == null) g += `<div class="gauge"><div class="row"><span class="name">이번 달 전체</span><span class="pct num">${usd(u.month_usd)}</span></div>
+    <div class="sub">한 달 상한 없음 (설정 monthly_usd)</div></div>`;
+  else { const mp = u.month_usd / u.monthly_limit_usd * 100;
+  g += `<div class="gauge"><div class="row"><span class="name">이번 달 전체</span><span class="pct num">${usd(u.month_usd)}<small>/ ${usd(u.monthly_limit_usd)}</small></span>
+    <span class="state ${mp >= 100 ? "stop" : mp >= 80 ? "near" : "ok"}">${mp >= 100 ? "모두 멈춤" : `남은 ${usd(u.monthly_limit_usd - u.month_usd)}`}</span></div>
+    <div class="track"><s class="money ${mp >= 80 ? "near" : ""}" style="width:${Math.min(100, mp)}%"></s><u class="end" title="한도 ${usd(u.monthly_limit_usd)}"></u></div>
+    <div class="sub">넘으면 모두 멈춤</div></div>`; }
+  $("#gauges").innerHTML = g;
+  const ws = Object.values(u.windows);
+  $("#use-at").textContent = ws.length ? `사용률 ${ago(Math.max(...ws.map(w => w.at)))} 읽음` : "";
+}
+
+function chart() {
+  const S = D.spend;
+  if (!S.days.some(d => d.total > 0)) {   // nothing spent in 7 days: give the room back (concept rule 5)
+    const pl = $(".plate.wk"); pl.classList.add("slim");
+    pl.innerHTML = `<div class="ph"><h2 id="h-week">최근 7일 사용액 <span class="n num">${usd(0)}</span></h2></div><p>처리한 요청이 생기면 날짜별·요청자별 막대가 여기 그려집니다</p>`;
+    return;
+  }
+  const max = Math.max(0.0005, ...S.days.map(d => d.total));
+  const step = [1, 0.5, 0.25, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001, 0.0005].find(s => max / s >= 2.4) || 0.0005, yTop = Math.ceil(max / step) * step;
+  const ticks = []; for (let v = 0; v <= yTop + 1e-9; v += step) ticks.push(v);
+  const ax = Math.max(2, Math.ceil(-Math.log10(step) - 1e-9));   // one precision for the whole axis, from the step
+  const WD = "일월화수목금토", n7 = S.days.length - 1;
+  const dl = (d, i) => { const t = new Date(d.start * 1000); return i === n7 ? "오늘" : `${t.getMonth() + 1}/${t.getDate()} (${WD[t.getDay()]})`; };
+  // axis: one line at any width — "6(일)"; the month only on the 1st ("1/1(목)"), full date in the tooltip and aria-label
+  const xl = (d, i) => { const t = new Date(d.start * 1000); return i === n7 ? "오늘" : `${t.getDate() === 1 ? t.getMonth() + 1 + "/" : ""}${t.getDate()}<small>(${WD[t.getDay()]})</small>`; };
+  const names = d => S.requesters.filter(n => d.by[n]).concat(Object.keys(d.by).filter(n => !S.requesters.includes(n)));
+  $("#chart").innerHTML = `<div class="yax" aria-hidden="true">${ticks.map(v => `<span class="num" style="bottom:${v / yTop * 100}%">$${v.toFixed(ax)}</span>`).join("")}</div>
+    <div class="plot" data-chart>${ticks.slice(1).map(v => `<div class="grid" style="bottom:${v / yTop * 100}%"></div>`).join("")}
+    <div class="cols">${S.days.map((d, i) => {
+      const ns = names(d), lab = `${dl(d, i)}: ` + (d.total ? ns.map(n => `${n} ${usd(d.by[n])}`).join(", ") + `, 합계 ${usd(d.total)}` : "사용 없음");
+      const segs = ns.map(n => `<i style="height:calc(${d.by[n] / d.total * 100}% - ${2 * (ns.length - 1) / ns.length}px);background:${color(n)}"></i>`);
+      return `<div class="col" data-i="${i}" tabindex="${i === n7 ? 0 : -1}" aria-label="${esc(lab)}"><div class="stack" style="height:${d.total / yTop * 100}%">${segs.join("")}</div>${d.total ? `<span class="tot num">${usd(d.total)}</span>` : ""}</div>`;
+    }).join("")}</div></div>
+    <div class="xax" aria-hidden="true">${S.days.map((d, i) => `<span class="${i === n7 ? "today" : ""}">${xl(d, i)}</span>`).join("")}</div>`;
+  $("#legend").innerHTML = S.requesters.map(n => `<span><span class="chip" style="background:${color(n)}"></span>${esc(n)}<b class="num">${usd(S.totals[n] || 0)}</b></span>`).join("")
+;
+  const tip = $("#tip"), plate = tip.parentElement;
+  const show = col => { const i = +col.dataset.i, d = S.days[i];
+    tip.innerHTML = `<div class="h">${dl(d, i)}</div>` + (d.total ? Object.entries(d.by).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div><span>${dot(n)}${esc(n)}</span><span class="num">${usd(v)}</span></div>`).join("")
+      + `<div style="border-top:1px solid rgba(255,255,255,.2);margin-top:4px;padding-top:4px"><span>합계</span><span class="num">${usd(d.total)}</span></div>` : "<div>사용 없음</div>");
+    const r = col.getBoundingClientRect(), pr = plate.getBoundingClientRect();
+    tip.style.display = "block"; tip.style.left = Math.max(8, Math.min(pr.width - 170, r.left - pr.left + r.width / 2 + 10)) + "px"; tip.style.top = "40px"; };
+  document.querySelectorAll(".chart .col").forEach(col => {
+    col.addEventListener("mouseenter", () => show(col)); col.addEventListener("focus", () => show(col));
+    col.addEventListener("mouseleave", () => tip.style.display = "none"); col.addEventListener("blur", () => tip.style.display = "none"); });
+  // one Tab stop for the chart (today); ←/→ move between days
+  $("#chart .cols").addEventListener("keydown", ev => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    const cols = [...document.querySelectorAll(".chart .col")], i = cols.indexOf(document.activeElement);
+    const j = Math.max(0, Math.min(cols.length - 1, i + (ev.key === "ArrowRight" ? 1 : -1)));
+    if (i < 0 || j === i) return;
+    ev.preventDefault(); cols[i].tabIndex = -1; cols[j].tabIndex = 0; cols[j].focus(); });
+}
+
+function forms() {
+  if (!D.pending.length) {
+    const t = $(".tray"); t.classList.add("slim");
+    t.innerHTML = `<div class="zone-head"><h2 id="h-forms" tabindex="-1">권한 요청 <span class="n num">0건</span></h2></div><p>새 요청이 오면 여기 펼쳐집니다. 허용 전에는 아무것도 실행되지 않음</p>`;
+    return;
+  }
+  $("#forms").innerHTML = D.pending.map(p => {
+    const s = p.skill, [cls, an] = auth(s), id = p.contract;
+    const texts = p.texts.slice(0, 2).map(t => `<p class="quote">${esc(t)}</p>`).join("") + (p.waiting > 2 ? `<p class="more">외 ${p.waiting - 2}건</p>` : "");
+    const grant = s.missing ? `<dl><dt>일</dt><dd class="warn">${esc(s.id)} — 지금 설정에 없는 일 (허용해도 처리 안 됨)</dd></dl>` : `<dl>
+        <dt>일</dt><dd>${esc(s.id)} — ${esc(s.desc)}</dd>
+        ${s.workdir ? `<dt>폴더</dt><dd>${esc(folder(s.workdir))} <span style="color:var(--ink-3)">${(s.tools || []).some(t => t === "Write" || t === "Edit") ? "읽기·쓰기" : "읽기만"}</span>${s.has_git ? `<br><span class="warn">커밋 기록(누가·언제)도 보임</span>` : ""}</dd>` : ""}
+        <dt>계정</dt><dd><span class="tag ${cls}">${an}</span> ${esc(s.model || "")}</dd>
+        <dt>예산</dt><dd class="num">${usd(s.session_budget_usd)}, ${D.limits.default_days}일 동안 ${s.handler === "claude" ? `(한 번에 최대 ${usd(s.max_budget_usd)})` : "(로컬 처리 — 돈은 들지 않음)"}</dd></dl>`;
+    return `<article class="form" data-c="${id}">
+      <div class="fhead"><span class="who">${dot(p.requester)}${esc(p.requester)}</span><span class="meta">${ago(p.created_at)}<br>요청 ${p.waiting}건 대기${p.origin === "human" ? "" : ", 자동 요청"}</span></div>
+      <div class="body"><div class="ask">${texts}</div><div class="grant"><h3>허용하면 쓰는 것</h3>${grant}</div></div>
+      <div class="actions"><button class="btn primary" data-act="approve">허용</button><button class="btn" data-act="adjust" aria-expanded="false" aria-controls="adj-${id}">조건 바꿔 허용</button><button class="btn ghost" data-act="reject-open" aria-expanded="false" aria-controls="rej-${id}">거절</button></div>
+      <div class="adjust" id="adj-${id}"><label>예산 ($)<input id="b-${id}" type="number" inputmode="decimal" min="0.1" max="${D.limits.max_budget_usd}" step="0.5" value="${s.session_budget_usd || 2}"></label>
+        <label>기간 (일)<input id="d-${id}" type="number" inputmode="decimal" min="1" max="${D.limits.max_days}" step="1" value="${D.limits.default_days}"></label>
+        <button class="btn primary" data-act="approve-adj">이대로 허용</button><button class="btn ghost" data-act="adjust">그만두기</button><p class="err" id="e-${id}" hidden></p></div>
+      <div class="adjust" id="rej-${id}"><label>거절 이유 (요청자에게 전달, 생략 가능)<input id="r-${id}" class="wide" type="text" maxlength="300" placeholder="예: 이번 주는 여유가 없어서"></label>
+        <button class="btn danger" data-act="reject">거절하기</button><button class="btn ghost" data-act="reject-open">그만두기</button></div>
+    </article>`;
+  }).join("");
+}
+
+function passes() {
+  if (!D.open.length) { const b = $(".board"); b.classList.add("slim");
+    b.innerHTML = `<div class="zone-head"><h2 id="h-passes" tabindex="-1">허용 중인 권한 <span class="n num">0건</span></h2></div><p id="passes">요청을 허용하거나, 미리 열어 둔 일에 요청이 오면 여기 나타납니다</p>`; return; }
+  $("#passes").innerHTML = D.open.map(o => {
+    const s = o.skill, [cls, an] = auth(s), left = Math.max(0, o.budget_usd - o.spent_usd), frac = o.budget_usd ? left / o.budget_usd : 0;
+    const used = Math.min(10, Math.round((1 - frac) * 10)), low = frac < .2, v = until(o.expires_at);
+    const holes = Array.from({ length: 10 }, (_, i) => `<span class="${i < used ? "used" : ""}"></span>`).join("");
+    const oc = o.outcomes, extra = [oc.scope_change_needed ? `범위 밖 ${oc.scope_change_needed}` : "", oc.refused ? `거절 ${oc.refused}` : ""].filter(Boolean).join(", ");
+    return `<article class="pass" tabindex="0" role="button" data-c="${o.contract}" aria-label="${esc(o.requester)}, ${esc(s.id)} 권한 기록 보기">
+      <div class="band ${cls}"><span>${an}${s.model ? ` <em>${esc(s.model)}</em>` : ""}</span>${o.running ? `<span class="busy"><i></i>처리 중</span>` : o.queued ? `<span class="busy wait"><i></i>차례 대기 ${o.queued}</span>` : ""}</div>
+      <div class="who">${dot(o.requester)}${esc(o.requester)}</div><div class="skill">${esc(s.id)}</div>
+      <div class="valid ${v.warn ? "warn" : ""}">${v.text}</div>
+      <div class="left ${low ? "warn" : ""}"><span>남은 예산</span><span><b class="num">${usd(left)}</b> / ${usd(o.budget_usd)}</span></div>
+      <div class="holes ${low ? "low" : ""}" aria-hidden="true">${holes}</div>
+      <div class="foot"><div class="fl"><span>요청 ${o.requests}건${extra ? " (" + extra + ")" : ""}</span>${o.requests ? `<span>${ago(o.last_at)}</span>` : ""}</div>${o.last_text ? `<span class="last">“${esc(o.last_text)}”</span>` : ""}</div>
+    </article>`;
+  }).join("");
+}
+
+function returned() {
+  if (!D.closed.length) { const r = $(".returned"); r.classList.add("slim");
+    r.innerHTML = `<div class="zone-head"><h2 id="h-ret">끝난 권한 <span class="n num">0건</span></h2></div><p id="ret">끊거나 거절했거나 기간·예산이 끝난 권한이 여기 남습니다</p>`; return; }
+  const why = c => c.state === "rejected" ? `거절 — ${c.note || "이유 없음"}` : (c.note || "닫음");
+  $("#ret").innerHTML = D.closed.map(c => `<tr tabindex="0" data-c="${c.contract}" aria-label="${esc(c.requester)} ${esc(c.skill.id)} 기록 보기"><td class="n">${dot(c.requester)}${esc(c.requester)}</td><td class="s">${esc(c.skill.id)}</td>
+    <td><span class="why">${esc(why(c))}</span>${c.first_text ? `<span class="first">“${esc(c.first_text.length > 40 ? c.first_text.slice(0, 40) + "…" : c.first_text)}”</span>` : ""}</td><td class="r num">${c.spent_usd ? usd(c.spent_usd) : ""}</td><td class="r">${ago(c.last_at)}</td></tr>`).join("");
+}
+
+// ── 동작
+let lastKey = "", lastDraw = 0, failed = false;
+async function load(force) {
+  try {
+    D = await api("GET", "/api/overview");
+    document.title = D.pending.length ? `(${D.pending.length}) 협업 창구` : "협업 창구";
+    announce(D.pending);
+    const key = JSON.stringify({ ...D, now: 0, daemon: D.daemon.state });
+    const focusIn = $("#app").contains(document.activeElement) && document.activeElement !== document.body;
+    // unchanged data: keep the DOM (focus, hover) — redraw only for relative times, and not under the user's focus
+    if (failed) { failed = false; force = true; }
+    if (!force && key === lastKey && (focusIn || Date.now() - lastDraw < 60000)) return;
+    if ($("#drawer").classList.contains("on") || editing()) { pending = true; return; }
+    lastKey = key; lastDraw = Date.now(); render();
+  }
+  catch (e) { failed = true; $("#banner").innerHTML = `<div class="banner err">화면 서버에 닿지 않습니다 (${esc(e.message)}). 받는 쪽 프로세스가 켜져 있는지 확인하세요.</div>`;
+    $("#live").className = "live off"; $("#live-t").textContent = "연결 안 됨";
+    if (!D) $("#app").innerHTML = `<p class="loading">불러오지 못했습니다. 5초 뒤 다시 시도합니다.</p>`; }
+}
+let pending = false;
+const inLimits = (bud, days) => bud > 0 && bud <= D.limits.max_budget_usd && days > 0 && days <= D.limits.max_days;
+const limitsText = () => `예산은 0보다 크고 $${D.limits.max_budget_usd} 이하, 기간은 1~${D.limits.max_days}일로 적어 주세요`;
+
+// ── 새 권한 요청 알림: 탭 제목에 대기 건수(위), 켜 두면 창이 뒤에 있을 때 브라우저 알림
+const seen = new Set(); let primed = false;
+function announce(list) {
+  const fresh = list.filter(p => !seen.has(p.contract));
+  list.forEach(p => seen.add(p.contract));
+  if (!primed) { primed = true; return; }          // what was already waiting when the screen opened is not news
+  if (!fresh.length || !("Notification" in window) || Notification.permission !== "granted") return;
+  if (!document.hidden && document.hasFocus()) return;   // the screen is in front: the request is already in view
+  for (const p of fresh) {
+    const n = new Notification(`권한 요청 — ${p.requester}`, { body: `${p.skill.id}: ${(p.texts[0] || p.first_text || "").slice(0, 80)}`, tag: p.contract });
+    n.onclick = () => { window.focus(); n.close(); const h = $("#h-forms"); if (h) h.focus(); };
+  }
+}
+function drawNotify() {
+  const el = $("#notify");
+  if (!("Notification" in window)) { el.innerHTML = ""; return; }
+  const p = Notification.permission;
+  el.innerHTML = p === "granted" ? "새 요청이 오면 알림을 띄웁니다"
+    : p === "denied" ? "알림이 막혀 있음 — 브라우저의 사이트 설정에서 허용"
+    : `<button class="btn" id="notify-on" title="창이 뒤에 있을 때 새 권한 요청을 알림으로 띄웁니다">새 요청 알림 켜기</button>`;
+}
+document.addEventListener("click", async ev => {
+  if (ev.target.id !== "notify-on") return;
+  await Notification.requestPermission(); drawNotify();
+});
+drawNotify();
+const editing = () => [...document.querySelectorAll("#app .adjust.on")].length > 0;
+setInterval(load, 5000);
+
+async function act(btn, path, body, done) {
+  const all = btn.closest("article, .dfoot").querySelectorAll("button"); all.forEach(b => b.disabled = true);
+  try { await api("POST", path, body); toast(done); document.querySelectorAll(".adjust.on").forEach(a => a.classList.remove("on")); return true; }
+  catch (e) { toast(e.message, true); all.forEach(b => b.disabled = false); return false; }
+}
+
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("button[data-act]");
+  if (b) {
+    const f = b.closest(".form"), id = f && f.dataset.c, p = D.pending.find(x => x.contract === id);
+    const who = p ? p.requester : "";
+    const toggle = (pane, btnSel) => { const on = !pane.classList.contains("on");
+      f.querySelectorAll(".adjust").forEach(a => a.classList.remove("on")); f.querySelectorAll("[aria-expanded]").forEach(x => x.setAttribute("aria-expanded", "false"));
+      if (on) { pane.classList.add("on"); f.querySelector(btnSel).setAttribute("aria-expanded", "true"); pane.querySelector("input").focus(); } else f.querySelector(btnSel).focus(); };
+    switch (b.dataset.act) {
+      case "adjust": return toggle($(`#adj-${id}`), '[data-act="adjust"][aria-controls]');
+      case "reject-open": return toggle($(`#rej-${id}`), '[data-act="reject-open"][aria-controls]');
+      case "approve": if (await act(b, `/api/contracts/${id}/approve`, {}, `${who} 님 요청을 허용했습니다`)) after("#h-forms"); return;
+      case "approve-adj": {
+        const bud = parseFloat($(`#b-${id}`).value), days = parseFloat($(`#d-${id}`).value), e = $(`#e-${id}`);
+        if (!inLimits(bud, days)) { e.hidden = false; e.textContent = limitsText(); return; }
+        e.hidden = true;
+        if (await act(b, `/api/contracts/${id}/approve`, { budget_usd: bud, days }, `${who} 님 요청을 ${usd(bud)}, ${days}일로 허용했습니다`)) after("#h-forms"); return; }
+      case "reject": if (await act(b, `/api/contracts/${id}/reject`, { note: $(`#r-${id}`).value }, `${who} 님 요청을 거절했습니다`)) after("#h-forms"); return;
+      case "close-open": case "adj-open": {
+        const pane = $(b.dataset.act === "close-open" ? "#close-pane" : "#adj-pane"), on = !pane.classList.contains("on");
+        $("#drawer").querySelectorAll(".adjust").forEach(a => a.classList.remove("on")); $("#drawer").querySelectorAll("[aria-expanded]").forEach(x => x.setAttribute("aria-expanded", "false"));
+        if (on) { pane.classList.add("on"); b.setAttribute("aria-expanded", "true"); pane.querySelector("input").focus(); } placeToast(); return; }
+      case "adj": { const cid = b.dataset.c, bud = parseFloat($("#adj-b").value), days = parseFloat($("#adj-d").value), e = $("#adj-e");
+        if (!inLimits(bud, days)) { e.hidden = false; e.textContent = limitsText(); return; }
+        // send only what was touched: changing the budget alone must not move the end date (the days box shows a rounded value)
+        const body = {}, said = [];
+        if ($("#adj-b").value !== $("#adj-b").defaultValue) { body.budget_usd = bud; said.push(`총예산 ${usd(bud)}`); }
+        if ($("#adj-d").value !== $("#adj-d").defaultValue) { body.days = days; said.push(`지금부터 ${days}일`); }
+        if (!said.length) { e.hidden = false; e.textContent = "바꾼 값이 없습니다"; return; }
+        e.hidden = true;
+        if (await act(b, `/api/contracts/${cid}/adjust`, body, `${said.join(", ")}로 바꿨습니다`)) { await load(true); openDrawer(cid, opener); }
+        return; }
+      case "close": { const cid = b.dataset.c; if (await act(b, `/api/contracts/${cid}/close`, { note: $("#close-note").value }, "권한을 끊었습니다")) { shut(); after("#h-passes"); } return; }
+      case "shut": return shut();
+    }
+    return;
+  }
+  const pass = ev.target.closest(".pass, .returned tr[data-c]");
+  if (pass) openDrawer(pass.dataset.c, pass);
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && $("#drawer").classList.contains("on")) return shut();
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches(".pass, .returned tr[data-c]")) { ev.preventDefault(); openDrawer(ev.target.dataset.c, ev.target); }
+  if (ev.key === "Tab" && $("#drawer").classList.contains("on")) {   // keep focus inside the drawer
+    const f = [...$("#drawer").querySelectorAll("button, summary, input")].filter(x => x.offsetParent); if (!f.length) return;
+    if (ev.shiftKey && document.activeElement === f[0]) { ev.preventDefault(); f[f.length - 1].focus(); }
+    else if (!ev.shiftKey && document.activeElement === f[f.length - 1]) { ev.preventDefault(); f[0].focus(); }
+  }
+});
+$("#scrim").addEventListener("click", () => shut());
+async function after(sel) { pending = false; await load(true); const h = $(sel); if (h) h.focus(); }
+
+let opener = null;
+async function openDrawer(cid, from) {
+  opener = from;
+  let c; try { c = await api("GET", `/api/contracts/${cid}`); } catch (e) { return toast(e.message, true); }
+  const s = c.skill_info, [cls, an] = auth(s), open = c.state === "open";
+  const v = until(c.expires_at), left = Math.max(0, c.budget_usd - c.spent_usd);
+  const STATE = { open: "허용 중", closed: "끝남", rejected: "거절함", pending: "허용 기다림" };
+  const items = c.items.slice().reverse();
+  $("#drawer").innerHTML = `
+    <div class="dband ${cls}"><div class="row1"><span>${an}${s.model ? " " + esc(s.model) : ""}</span><span>${STATE[c.state] || c.state}</span><button class="x" data-act="shut" aria-label="기록 닫기">닫기 (Esc)</button></div>
+      <h2 id="d-title">${dot(c.requester)}${esc(c.requester)}</h2><p>${esc(s.id)}${s.desc ? " — " + esc(s.desc) : ""}</p></div>
+    <div class="dbody">
+      <dl class="facts">
+        <dt>남은 예산</dt><dd class="num">${usd(left)} / ${usd(c.budget_usd)} (쓴 것 ${usd(c.spent_usd)})</dd>
+        <dt>기간</dt><dd>${open ? v.text : (c.note || "—")}</dd>
+        ${s.workdir ? `<dt>폴더</dt><dd title="${esc(s.workdir)}">${esc(folder(s.workdir))}</dd>` : ""}
+        <dt>허용</dt><dd>${c.decided_at ? stamp(c.decided_at) : "—"}</dd>
+        <dt>Claude 세션</dt><dd>${sessions(c.sessions)}</dd>
+      </dl>
+      <h3>요청 기록 ${c.items.length}건 <span style="font-weight:400;color:var(--ink-3)">— 최근 것부터, 읽기만</span></h3>
+      ${items.length ? `<ol class="log">${items.map(i => { const k = i.state === "done" ? (i.outcome || "done") : i.state;
+        return `<li><div class="lh"><span>${stamp(i.created_at)}</span><span class="oc ${k}">${OUT[k] || esc(k)}</span>${i.origin === "automated" ? "<span>자동 요청</span>" : ""}<span class="c num">${i.cost_usd ? usd(i.cost_usd) : ""}</span></div>
+          <p class="t">${esc(i.text)}</p>${i.result ? `<details><summary>보낸 답 보기</summary><pre>${esc(i.result)}</pre></details>` : ""}${i.note ? `<div class="lh" style="margin-top:4px"><span>${esc(i.note)}</span></div>` : ""}</li>`; }).join("")}</ol>` : `<p class="empty-note">요청 기록이 없습니다.</p>`}
+    </div>
+    ${open ? `<div class="dfoot"><button class="btn" data-act="adj-open" aria-expanded="false" aria-controls="adj-pane">예산·기간 바꾸기</button><button class="btn" data-act="close-open" aria-expanded="false" aria-controls="close-pane">권한 끊기</button>
+      <div class="adjust" id="adj-pane"><label>총예산 ($, 쓴 것 ${usd(c.spent_usd)} 이상)<input id="adj-b" type="number" inputmode="decimal" min="${c.spent_usd.toFixed(2)}" max="${D.limits.max_budget_usd}" step="0.5" value="${c.budget_usd}"></label>
+        <label>지금부터 (일)<input id="adj-d" type="number" inputmode="decimal" min="1" max="${D.limits.max_days}" step="1" value="${c.expires_at ? Math.max(1, Math.round((c.expires_at - now) / 86400)) : D.limits.default_days}"></label>
+        <button class="btn primary" data-act="adj" data-c="${c.id}">바꾸기</button><p class="err" id="adj-e" hidden></p></div>
+      <div class="adjust" id="close-pane"><p class="hint" style="flex-basis:100%;margin:0">끊으면 기다리는 요청은 처리하지 않고, 다음 요청은 새 권한 요청이 됩니다</p><label>끊는 이유 (요청자에게 전달, 생략 가능)<input id="close-note" class="wide" type="text" maxlength="300" placeholder="예: 작업이 끝나서"></label>
+      <button class="btn danger" data-act="close" data-c="${c.id}">끊기</button></div></div>` : ""}`;
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+  $("#drawer .x").focus(); placeToast();
+}
+function sessions(ss) { if (!ss.length) return "아직 없음";
+  const turns = ss.reduce((a, x) => a + x.turns, 0), ended = ss.filter(x => x.ended), why = [...new Set(ended.map(x => x.end_reason).filter(Boolean))];
+  return `<span title="${esc(ss.map(x => x.id).join("\n"))}">${ss.length}개, ${ss.length > 1 ? "합쳐 " : ""}${turns}턴</span>`
+    + (ended.length ? ` <span class="aside">(${ended.length === ss.length ? "모두" : ended.length + "개"} 끝남${why.length ? ": " + esc(why.join(", ")) : ""})</span>` : ""); }
+function shut() { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); placeToast(); if (pending) { pending = false; render(); }
+  const back = opener && opener.dataset.c && document.querySelector(`[data-c="${opener.dataset.c}"].pass, tr[data-c="${opener.dataset.c}"]`);
+  (back || $("#h-passes") || document.body).focus(); }
+
+load(true);
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claude_relay"
+version = "0.1.0"
+description = "Hand work between Claude instances on different accounts, within permissions the receiver grants"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = ["asyncssh>=2.24.2", "fastapi>=0.110", "uvicorn>=0.29", "pydantic>=2.5", "httpx>=0.27", "h11>=0.14"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "playwright>=1.45"]
+
+[project.scripts]
+claude-relay = "claude_relay.__main__:main"
+
+[tool.setuptools]
+packages = ["claude_relay"]
+
+[tool.setuptools.package-data]
+claude_relay = ["static/*.html", "static/fonts/*", "prompts/*.md"]

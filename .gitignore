@@ -1,0 +1,25 @@
+# 실행 데이터(CLAUDE_RELAY_DATA)와 키(비밀 폴더)는 저장소 밖에 둔다 — 혹시 안에 만들어도 올리지 않는다
+data/
+out/
+*.db
+*.sqlite3
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+members.json
+host.json
+serve.lock
+relay_work/
+receivers/
+build/
+host_key*
+member_key*
+*.pem
+relay_inbox/
+client.json
+anthropic_api_key
+
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.venv/

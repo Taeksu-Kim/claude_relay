@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협업 창구 — 시안 A 출입증 데스크</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../claude_relay/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../claude_relay/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../claude_relay/static/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --desk: #DDE2DF;          /* 바닥: 데스크 상판 */
+  --board: #C7CEC9;         /* 판: 출입증 걸이판 */
+  --board-hole: #AEB7B1;
+  --tray: #EEF1EF;          /* 판: 신청서 트레이 */
+  --paper: #FFFFFF;
+  --paper-head: #F4F6F5;
+  --ink: #1C2521; --ink-2: #56625C; --ink-3: #7D8883;
+  --line: #CCD3CF; --line-soft: #E3E8E5;
+  --act: #145A5A;           /* 주 동작 = 발급 */
+  --act-hover: #0F4848;
+  --sub: #3A5A8C;           /* 띠: 구독 */
+  --key: #9A6212;           /* 띠: API 키 */
+  --local: #6B4C7A;         /* 띠: 로컬 */
+  --warn: #B4471F;          /* 잔액 적음·기한 임박 */
+  --busy: #D9941E;          /* 처리 중 불 */
+  --r-board: 16px; --r-paper: 10px; --r-ctl: 8px; --r-chip: 5px;
+  --sh-board: 0 1px 2px rgba(20,30,25,.06), 0 4px 14px rgba(20,30,25,.06);
+  --sh-paper: 0 1px 1px rgba(20,30,25,.08), 0 3px 8px rgba(20,30,25,.08);
+  --sh-pass: 0 2px 2px rgba(20,30,25,.10), 0 8px 18px rgba(20,30,25,.14);
+  --gap-in: 8px; --gap-part: 14px; --pad-board: 22px; --edge: 24px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: "Pretendard", system-ui, sans-serif; color: var(--ink); background: var(--desk); font-size: 14px; line-height: 1.45;
+  font-feature-settings: "tnum"; -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; cursor: pointer; }
+
+/* 머리: 창구 이름 + 계량기 */
+header.top { display: flex; align-items: center; gap: 20px; padding: 16px var(--edge) 0; }
+.title h1 { font-size: 19px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+.title p { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin-left: 4px; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #2F8A55; box-shadow: 0 0 0 3px rgba(47,138,85,.18); }
+.meter { margin-left: auto; display: flex; gap: 18px; align-items: center; background: var(--paper); border-radius: 12px; padding: 10px 16px;
+  box-shadow: var(--sh-paper); }
+.meter .g { display: grid; gap: 4px; min-width: 150px; }
+.meter .g b { font-weight: 500; font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; }
+.meter .g b span { color: var(--ink); font-weight: 600; }
+.bar { position: relative; height: 6px; background: var(--line-soft); border-radius: 3px; }
+.bar > s { position: absolute; inset: 0 auto 0 0; background: var(--sub); border-radius: 3px; }
+.bar > u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); border-radius: 1px; }
+.meter .sep { width: 1px; align-self: stretch; background: var(--line-soft); }
+.meter .money { font-size: 12px; color: var(--ink-2); }
+.meter .money span { display: block; font-size: 16px; font-weight: 600; color: var(--ink); }
+
+main { display: grid; grid-template-columns: 404px 1fr; gap: var(--edge); padding: var(--edge); align-items: start; }
+
+/* 판: 신청서 트레이 */
+.tray { background: var(--tray); border-radius: var(--r-board); padding: var(--pad-board); box-shadow: var(--sh-board); }
+.zone-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 var(--gap-part); }
+.zone-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.count { font-size: 12px; font-weight: 600; background: rgba(28,37,33,.08); color: var(--ink); border-radius: 10px; padding: 1px 8px; }
+.zone-head .hint { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+.form { background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--sh-paper); overflow: hidden; }
+.form + .form { margin-top: var(--gap-part); }
+.form .fhead { background: var(--paper-head); border-bottom: 1px dashed var(--line); padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+.form .who { font-size: 16px; font-weight: 600; }
+.form .fhead .meta { color: var(--ink-3); font-size: 12px; margin-left: auto; text-align: right; }
+.form .body { padding: 14px 16px 4px; }
+.quote { margin: 0 0 12px; padding: 0 0 0 12px; border-left: 2px solid var(--line); color: var(--ink); font-size: 14px; line-height: 1.6; }
+.quote + .quote { margin-top: -4px; }
+.more { font-size: 12px; color: var(--ink-3); margin: -4px 0 12px 14px; }
+.grant { border: 1px solid var(--line-soft); border-radius: 7px; padding: 10px 12px; margin-bottom: 14px; }
+.grant h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.grant dl { display: grid; grid-template-columns: 64px 1fr; gap: 5px 10px; margin: 0; font-size: 13px; }
+.grant dt { color: var(--ink-3); }
+.grant dd { margin: 0; word-break: break-all; }
+.grant .warn { color: var(--warn); }
+.tag { display: inline-block; font-size: 11.5px; font-weight: 600; color: #fff; border-radius: var(--r-chip); padding: 1px 6px; vertical-align: 1px; }
+.tag.sub { background: var(--sub); } .tag.key { background: var(--key); } .tag.local { background: var(--local); }
+.actions { display: flex; gap: 8px; align-items: center; padding: 12px 16px 14px; border-top: 1px solid var(--line-soft); }
+.btn { border-radius: var(--r-ctl); padding: 8px 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-weight: 500; }
+.btn:hover { background: var(--paper-head); }
+.btn.primary { background: var(--act); color: #fff; border-color: var(--act); font-weight: 600; }
+.btn.primary:hover { background: var(--act-hover); }
+.btn.ghost { border-color: transparent; color: var(--ink-2); margin-left: auto; }
+.btn:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+
+/* 판: 출입증 걸이판 */
+.boardwrap { display: grid; gap: var(--edge); }
+.board { background-color: var(--board); border-radius: var(--r-board); padding: var(--pad-board); box-shadow: var(--sh-board);
+  background-image: radial-gradient(circle at center, var(--board-hole) 0 2px, transparent 2.5px); background-size: 22px 22px; background-position: 11px 11px; }
+.board .zone-head .hint { color: var(--ink-2); }
+.passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 22px 18px; }
+.pass { position: relative; background: var(--paper); border-radius: var(--r-paper); box-shadow: var(--sh-pass); padding: 0 0 12px; cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease; }
+.pass:hover { transform: translateY(-2px); box-shadow: 0 3px 3px rgba(20,30,25,.10), 0 12px 24px rgba(20,30,25,.16); }
+.pass .slot { position: absolute; top: 9px; left: 50%; width: 38px; height: 7px; margin-left: -19px; border-radius: 4px; background: var(--board);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }
+.pass .band { height: 50px; border-radius: var(--r-paper) var(--r-paper) 0 0; padding: 24px 12px 0; color: #fff; font-size: 12px; font-weight: 600;
+  display: flex; justify-content: space-between; }
+.pass .band.sub { background: var(--sub); } .pass .band.key { background: var(--key); } .pass .band.local { background: var(--local); }
+.pass .band em { font-style: normal; font-weight: 500; opacity: .9; }
+.busy { display: inline-flex; align-items: center; gap: 5px; }
+.busy i { width: 7px; height: 7px; border-radius: 50%; background: var(--busy); box-shadow: 0 0 0 2px rgba(255,255,255,.7); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.pass .who { font-size: 20px; font-weight: 600; padding: 12px 14px 0; letter-spacing: -.01em; }
+.pass .skill { font-size: 13px; color: var(--ink-2); padding: 1px 14px 0; }
+.pass .valid { font-size: 12.5px; color: var(--ink-2); padding: 8px 14px 0; }
+.pass .valid.warn, .pass .left.warn b { color: var(--warn); }
+.pass .left { padding: 10px 14px 0; font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; align-items: baseline; }
+.pass .left b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.holes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 6px 14px 0; }
+.holes span { height: 10px; border-radius: 2px; background: var(--act); opacity: .85; }
+.holes span.used { background: var(--desk); box-shadow: inset 0 1px 2px rgba(0,0,0,.22); opacity: 1; border-radius: 50%; width: 10px; justify-self: center; }
+.holes.low span:not(.used) { background: var(--warn); }
+.pass .foot { padding: 10px 14px 0; margin-top: 10px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--ink-3); }
+.pass .foot .last { display: block; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 지난 출입증 */
+.returned { background: var(--tray); border-radius: var(--r-board); padding: 16px var(--pad-board); box-shadow: var(--sh-board); }
+.returned table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.returned td { padding: 7px 0; border-top: 1px solid var(--line-soft); color: var(--ink-2); }
+.returned tr:first-child td { border-top: 0; }
+.returned td.n { color: var(--ink); font-weight: 500; width: 90px; }
+.returned td.s { width: 150px; }
+.returned td.r { text-align: right; white-space: nowrap; width: 110px; }
+.why { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="title"><h1>협업 창구 <span class="live"><i></i>받는 중</span></h1><p>동료가 내 Claude에 맡긴 일 — 승인한 범위 안에서만 처리됩니다</p></div>
+  <div class="meter" id="meter"></div>
+</header>
+<main>
+  <section class="tray" aria-labelledby="h-forms">
+    <div class="zone-head"><h2 id="h-forms">세션 신청</h2><span class="count num" id="n-forms"></span><span class="hint">발급 전에는 아무것도 실행되지 않음</span></div>
+    <div id="forms"></div>
+  </section>
+  <div class="boardwrap">
+    <section class="board" aria-labelledby="h-passes">
+      <div class="zone-head"><h2 id="h-passes">발급한 출입증</h2><span class="count num" id="n-passes"></span><span class="hint">잔액이 적거나 곧 끝나는 것부터</span></div>
+      <div class="passes" id="passes"></div>
+    </section>
+    <section class="returned" aria-labelledby="h-ret">
+      <div class="zone-head"><h2 id="h-ret">회수한 출입증</h2><span class="count num" id="n-ret"></span></div>
+      <table id="ret"></table>
+    </section>
+  </div>
+</main>
+<script>window.DATA = /*DATA*/null;</script>
+<script>
+const D = window.DATA, now = D.now;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const usd = v => "$" + v.toFixed(2);
+function ago(t) { const m = Math.round((now - t) / 60); if (m < 60) return m + "분 전"; const h = Math.round(m / 60); if (h < 24) return h + "시간 전"; return Math.round(h / 24) + "일 전"; }
+function until(t) { const h = (t - now) / 3600; if (h < 24) return { text: `${Math.max(1, Math.round(h))}시간 뒤 끝남`, warn: true };
+  const d = new Date(t * 1000); return { text: `${d.getMonth() + 1}월 ${d.getDate()}일까지 (${Math.round(h / 24)}일)`, warn: false }; }
+const AUTH = { subscription: ["sub", "구독"], api_key: ["key", "API 키"], local: ["local", "로컬 모델"] };
+const auth = s => AUTH[s.auth] || AUTH.local;
+const folder = p => p ? p.split("/").slice(-2).join("/") : "";
+
+// 계량기
+const u = D.usage, cap = u.subscription_max_pct;
+$("#meter").innerHTML = Object.entries({ five_hour: "구독 5시간", seven_day: "구독 7일" }).filter(([k]) => u.windows[k]).map(([k, n]) =>
+  `<div class="g"><b>${n}<span class="num">${u.windows[k].pct.toFixed(0)}%</span></b><div class="bar"><s style="width:${u.windows[k].pct}%"></s><u style="left:${cap}%" title="상한 ${cap}%"></u></div></div>`).join("") +
+  `<div class="sep"></div><div class="money">이번 달 API 키<span class="num">${usd(u.month_usd)} <small style="font-weight:500;color:var(--ink-3)">/ ${usd(u.monthly_limit_usd)}</small></span></div>`;
+
+// 신청서
+$("#n-forms").textContent = D.pending.length;
+$("#forms").innerHTML = D.pending.map(p => {
+  const s = p.skill, [cls, an] = auth(s);
+  const texts = p.texts.slice(0, 2).map(t => `<p class="quote">${esc(t)}</p>`).join("") + (p.waiting > 2 ? `<p class="more">외 ${p.waiting - 2}건</p>` : "");
+  return `<article class="form">
+    <div class="fhead"><span class="who">${esc(p.requester)}</span><span class="meta">${ago(p.created_at)}<br>요청 ${p.waiting}건 대기${p.origin === "human" ? "" : ", 자동 요청"}</span></div>
+    <div class="body">${texts}
+      <div class="grant"><h3>발급하면 이 세션이 쓰는 것</h3><dl>
+        <dt>일</dt><dd>${esc(s.id)} — ${esc(s.desc)}</dd>
+        <dt>폴더</dt><dd>${esc(folder(s.workdir))} <span style="color:var(--ink-3)">읽기만</span>${s.has_git ? `<br><span class="warn">커밋 기록(누가·언제)도 보임</span>` : ""}</dd>
+        <dt>계정</dt><dd><span class="tag ${cls}">${an}</span> ${esc(s.model || "")}</dd>
+        <dt>예산</dt><dd class="num">${usd(s.session_budget_usd)}, 7일 동안</dd>
+      </dl></div>
+    </div>
+    <div class="actions"><button class="btn primary">발급</button><button class="btn">예산·기간 바꿔 발급</button><button class="btn ghost">거절</button></div>
+  </article>`;
+}).join("");
+
+// 출입증
+$("#n-passes").textContent = D.open.length;
+$("#passes").innerHTML = D.open.map(o => {
+  const s = o.skill, [cls, an] = auth(s), left = Math.max(0, o.budget_usd - o.spent_usd), frac = o.budget_usd ? left / o.budget_usd : 0;
+  const used = Math.round((1 - frac) * 10), low = frac < .2, v = until(o.expires_at);
+  const holes = Array.from({ length: 10 }, (_, i) => `<span class="${i < used ? "used" : ""}"></span>`).join("");
+  const oc = o.outcomes, extra = [oc.scope_change_needed ? `범위 밖 ${oc.scope_change_needed}` : "", oc.refused ? `거절 ${oc.refused}` : ""].filter(Boolean).join(", ");
+  return `<article class="pass" tabindex="0" aria-label="${esc(o.requester)} ${esc(s.id)} 출입증">
+    <span class="slot" aria-hidden="true"></span>
+    <div class="band ${cls}"><span>${an}${s.model ? ` <em>${esc(s.model)}</em>` : ""}</span>${o.running ? `<span class="busy"><i></i>처리 중</span>` : ""}</div>
+    <div class="who">${esc(o.requester)}</div><div class="skill">${esc(s.id)}</div>
+    <div class="valid ${v.warn ? "warn" : ""}">${v.text}</div>
+    <div class="left ${low ? "warn" : ""}"><span>잔액</span><span><b class="num">${usd(left)}</b> / ${usd(o.budget_usd)}</span></div>
+    <div class="holes ${low ? "low" : ""}" aria-hidden="true">${holes}</div>
+    <div class="foot">요청 ${o.requests}건${extra ? " (" + extra + ")" : ""}, 마지막 ${ago(o.last_at)}<span class="last">“${esc(o.last_text)}”</span></div>
+  </article>`;
+}).join("");
+
+// 회수
+$("#n-ret").textContent = D.closed.length;
+const why = c => c.state === "rejected" ? `거절 — ${c.note}` : c.note;
+$("#ret").innerHTML = D.closed.map(c => `<tr><td class="n">${esc(c.requester)}</td><td class="s">${esc(c.skill.id)}</td>
+  <td><span class="why">${esc(why(c))}</span></td><td class="r num">${c.spent_usd ? usd(c.spent_usd) : ""}</td><td class="r">${ago(c.last_at)}</td></tr>`).join("");
+</script>
+</body>
+</html>

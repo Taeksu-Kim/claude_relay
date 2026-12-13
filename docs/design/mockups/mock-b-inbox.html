@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>협업 창구 — 시안 B 요청함</title>
+<style>
+@font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../claude_relay/static/fonts/Pretendard-Regular.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../claude_relay/static/fonts/Pretendard-Medium.ttf"); }
+@font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../claude_relay/static/fonts/Pretendard-SemiBold.ttf"); }
+:root {
+  --floor: #E6E9EC; --panel: #FFFFFF; --panel-2: #F6F7F9; --sel: #EAF0F6;
+  --ink: #1B2128; --ink-2: #57616B; --ink-3: #85909A; --line: #DADFE4; --line-soft: #ECEFF2;
+  --act: #1F5A8A; --act-hover: #194B73; --sub: #3A5A8C; --key: #9A6212; --local: #6B4C7A; --warn: #B4471F; --busy: #D9941E;
+  --r-panel: 14px; --r-row: 8px; --r-ctl: 8px;
+  --sh: 0 1px 2px rgba(15,25,35,.06), 0 4px 16px rgba(15,25,35,.06);
+  --edge: 20px;
+}
+* { box-sizing: border-box; } html, body { margin: 0; }
+body { font-family: "Pretendard", system-ui, sans-serif; background: var(--floor); color: var(--ink); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+button { font: inherit; cursor: pointer; }
+header { display: flex; align-items: center; gap: 16px; padding: 14px var(--edge); }
+header h1 { font-size: 18px; font-weight: 600; margin: 0; }
+.live { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #2F8A55; }
+.usage { margin-left: auto; display: flex; gap: 22px; font-size: 12.5px; color: var(--ink-2); }
+.usage b { color: var(--ink); font-weight: 600; }
+.mini { display: inline-block; width: 70px; height: 5px; background: var(--line); border-radius: 3px; position: relative; vertical-align: 2px; margin-left: 6px; }
+.mini s { position: absolute; inset: 0 auto 0 0; background: var(--sub); border-radius: 3px; } .mini u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+main { display: grid; grid-template-columns: 380px 1fr; gap: 16px; padding: 0 var(--edge) var(--edge); height: calc(100vh - 58px); }
+.list, .detail { background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--sh); overflow: auto; }
+.grp h2 { position: sticky; top: 0; background: var(--panel-2); margin: 0; padding: 9px 16px; font-size: 12.5px; font-weight: 600; color: var(--ink-2);
+  border-bottom: 1px solid var(--line-soft); display: flex; gap: 6px; }
+.grp h2 span { color: var(--ink); }
+.row { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; cursor: pointer; }
+.row:hover { background: var(--panel-2); } .row.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--act); }
+.row .n { font-weight: 600; } .row .n small { font-weight: 400; color: var(--ink-2); margin-left: 6px; }
+.row .m { color: var(--ink-3); font-size: 12px; text-align: right; }
+.row .t { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .b { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.row .b .mini { margin: 0; width: 90px; } .row .b .mini s { background: var(--act); } .row .b .warn { color: var(--warn); }
+.pending-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--act); display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.detail { padding: 22px 26px; }
+.detail .h { display: flex; align-items: baseline; gap: 10px; } .detail .h h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.detail .h .m { color: var(--ink-3); font-size: 13px; }
+.detail .state { display: inline-block; font-size: 12px; font-weight: 600; color: var(--act); background: var(--sel); border-radius: 5px; padding: 2px 8px; margin-top: 6px; }
+.req { margin: 18px 0; display: grid; gap: 10px; }
+.req p { margin: 0; padding: 12px 14px; background: var(--panel-2); border-radius: 10px; line-height: 1.65; max-width: 70ch; }
+.scope { border: 1px solid var(--line); border-radius: 10px; max-width: 70ch; }
+.scope h3 { margin: 0; padding: 10px 14px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line-soft); }
+.scope dl { display: grid; grid-template-columns: 92px 1fr; gap: 8px 12px; margin: 0; padding: 12px 14px; font-size: 13.5px; }
+.scope dt { color: var(--ink-3); } .scope dd { margin: 0; } .scope .warn { color: var(--warn); }
+.tag { font-size: 11.5px; font-weight: 600; color: #fff; border-radius: 5px; padding: 1px 6px; } .tag.sub { background: var(--sub); } .tag.key { background: var(--key); } .tag.local { background: var(--local); }
+.actions { display: flex; gap: 8px; margin-top: 18px; max-width: 70ch; }
+.btn { border-radius: var(--r-ctl); padding: 9px 16px; border: 1px solid var(--line); background: var(--panel); font-weight: 500; }
+.btn.primary { background: var(--act); border-color: var(--act); color: #fff; font-weight: 600; } .btn.ghost { margin-left: auto; border-color: transparent; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header><h1>협업 창구</h1><span class="live"><i></i>받는 중</span><div class="usage" id="usage"></div></header>
+<main><nav class="list" id="list" aria-label="요청과 세션"></nav><section class="detail" id="detail"></section></main>
+<script>window.DATA = /*DATA*/null;</script>
+<script>
+const D = window.DATA, now = D.now, $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const usd = v => "$" + v.toFixed(2);
+function ago(t) { const m = Math.round((now - t) / 60); if (m < 60) return m + "분 전"; const h = Math.round(m / 60); if (h < 24) return h + "시간 전"; return Math.round(h / 24) + "일 전"; }
+const AUTH = { subscription: ["sub", "구독"], api_key: ["key", "API 키"], local: ["local", "로컬 모델"] };
+const u = D.usage, cap = u.subscription_max_pct;
+$("#usage").innerHTML = Object.entries({ five_hour: "구독 5시간", seven_day: "7일" }).filter(([k]) => u.windows[k]).map(([k, n]) =>
+  `<span>${n} <b>${u.windows[k].pct.toFixed(0)}%</b><span class="mini"><s style="width:${u.windows[k].pct}%"></s><u style="left:${cap}%"></u></span></span>`).join("") +
+  `<span>이번 달 API 키 <b>${usd(u.month_usd)}</b> / ${usd(u.monthly_limit_usd)}</span>`;
+const pend = D.pending.map((p, i) => `<div class="row ${i === 0 ? "on" : ""}"><span class="n"><i class="pending-dot"></i>${esc(p.requester)}<small>${esc(p.skill.id)}</small></span>
+  <span class="m">${ago(p.created_at)}</span><span class="t">${esc(p.first_text)}</span></div>`).join("");
+const open = D.open.map(o => { const left = o.budget_usd - o.spent_usd, f = left / o.budget_usd, h = (o.expires_at - now) / 3600;
+  return `<div class="row"><span class="n">${esc(o.requester)}<small>${esc(o.skill.id)}</small></span><span class="m">${ago(o.last_at)}</span>
+  <span class="b"><span class="mini"><s style="width:${f * 100}%"></s></span><span class="${f < .2 ? "warn" : ""}">${usd(left)} 남음</span><span class="${h < 24 ? "warn" : ""}">${h < 24 ? Math.round(h) + "시간 뒤 끝남" : Math.round(h / 24) + "일 남음"}</span>${o.running ? "<span>처리 중</span>" : ""}</span></div>`; }).join("");
+const closed = D.closed.map(c => `<div class="row"><span class="n">${esc(c.requester)}<small>${esc(c.skill.id)}</small></span><span class="m">${ago(c.last_at)}</span>
+  <span class="t">${c.state === "rejected" ? "거절 — " : ""}${esc(c.note)}</span></div>`).join("");
+$("#list").innerHTML = `<div class="grp"><h2>승인 대기 <span>${D.pending.length}</span></h2>${pend}</div><div class="grp"><h2>열린 세션 <span>${D.open.length}</span></h2>${open}</div><div class="grp"><h2>지난 세션 <span>${D.closed.length}</span></h2>${closed}</div>`;
+const p = D.pending[0], s = p.skill, [cls, an] = AUTH[s.auth] || AUTH.local;
+$("#detail").innerHTML = `<div class="h"><h2>${esc(p.requester)}의 세션 신청</h2><span class="m">${ago(p.created_at)}, 요청 ${p.waiting}건 대기</span></div>
+  <span class="state">승인 대기 — 승인 전에는 아무것도 실행되지 않음</span>
+  <div class="req">${p.texts.map(t => `<p>${esc(t)}</p>`).join("")}</div>
+  <div class="scope"><h3>승인하면 이 세션이 쓰는 것</h3><dl>
+    <dt>일</dt><dd>${esc(s.id)} — ${esc(s.desc)}</dd><dt>폴더</dt><dd>${esc(s.workdir)} (읽기만)${s.has_git ? `<br><span class="warn">커밋 기록(누가·언제)도 보임</span>` : ""}</dd>
+    <dt>도구</dt><dd>${(s.tools || []).join(", ")}</dd><dt>계정·모델</dt><dd><span class="tag ${cls}">${an}</span> ${esc(s.model || "")}</dd>
+    <dt>세션 예산</dt><dd>${usd(s.session_budget_usd)} (호출당 ${usd(s.max_budget_usd)}), 7일 동안</dd></dl></div>
+  <div class="actions"><button class="btn primary">승인</button><button class="btn">예산·기간 바꿔 승인</button><button class="btn ghost">거절</button></div>`;
+</script>
+</body>
+</html>

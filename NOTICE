@@ -1,0 +1,16 @@
+claude_relay
+Copyright 2026 Taeksu Kim
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Included in this repository:
+
+- Pretendard font files in claude_relay/static/fonts/ (SIL Open Font License 1.1, see claude_relay/static/fonts/LICENSE.txt,
+  https://github.com/orioncactus/pretendard) — used by the receiver screen so it renders the same offline.
+
+Third-party software this code depends on (installed separately, not included in this repository):
+
+- asyncssh (EPL-2.0 or GPL-2.0-or-later) — the app-embedded SSH server and client.
+- FastAPI, Starlette, Uvicorn, pydantic, httpx (MIT / BSD) — the receiver screen and local handlers.
+- Optional: pytest (MIT), Playwright (Apache-2.0) for tests and the browser check.
+- Optional external programs, run separately: Claude Code (`claude -p`, Anthropic, under its own terms) and a local LLM server.
